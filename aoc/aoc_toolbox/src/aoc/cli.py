@@ -17,6 +17,13 @@ from aoc.solution import Solution
 cwd = os.getcwd()
 
 
+def days_in_year(year: int) -> int:
+    # Advent of Code dropped from 25 to 12 puzzles from 2025 onwards.
+    if year < 2025:
+        return 25
+    return 12
+
+
 @click.group()
 def cli():
     pass
@@ -116,7 +123,8 @@ def init(day: int, force: bool = False):
 def table(all: bool, year: int):
     sys.path.append(cwd)
     solution_files = [f for f in os.listdir(".") if re.match(r"day\d\d\.py", f)]
-    _write_table_to_buffer(sys.stdout, year, 25 if all else len(solution_files))
+    num_days = days_in_year(year) if all else len(solution_files)
+    _write_table_to_buffer(sys.stdout, year, num_days)
 
 
 @cli.command(help="...it creates a readme.")
@@ -134,7 +142,7 @@ def create_readme(year: int):
         fout.write("All files are designed to be ran with my AoC toolbox CLI.\n\n")
 
         fout.write("```txt\n")
-        _write_table_to_buffer(fout, year)
+        _write_table_to_buffer(fout, year, days_in_year(year))
         fout.write("```\n")
 
         fout.write("\n\n")
@@ -253,7 +261,7 @@ def _draw_table(solutions: list[Solution], out: TextIO, year: int):
     )
 
 
-def _write_table_to_buffer(out: TextIO, year: int, num_days: int = 25):
+def _write_table_to_buffer(out: TextIO, year: int, num_days: int):
     solutions = []
 
     for day in range(1, num_days + 1):

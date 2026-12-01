@@ -8,7 +8,7 @@ Data = list[str]
 
 
 def parse_input(lines: list[str]) -> Data:
-    return lines[:-1]
+    return lines
 
 
 def change_heading(cell: str, heading: complex) -> list[complex]:

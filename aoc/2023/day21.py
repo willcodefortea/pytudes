@@ -4,7 +4,6 @@ Data = tuple[dict, tuple[int, int]]
 
 
 def parse_input(lines: list[str]) -> Data:
-    lines = lines[:-1]
     graph = {}
 
     deltas = (0, 1), (0, -1), (1, 0), (-1, 0)

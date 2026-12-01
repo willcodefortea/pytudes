@@ -37,7 +37,7 @@ class Solution(Generic[R]):
     def _read_input(self):
         try:
             with open(self._input_path, "r", encoding="utf-8") as fin:
-                return fin.read().split("\n")
+                return fin.read().splitlines()
         except FileNotFoundError:
             return []
 
