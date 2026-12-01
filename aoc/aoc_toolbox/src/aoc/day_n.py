@@ -22,4 +22,5 @@ SOLUTION = aoc.Solution(
     parse_data=parse_input,
     part_1_answer=-1,
     part_2_answer=-1,
+    source_file=__file__,
 )

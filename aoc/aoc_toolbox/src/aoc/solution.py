@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 from typing import Callable, Generic, TypeVar
 
 T = TypeVar("T")
@@ -15,11 +15,17 @@ class Solution(Generic[R]):
         day: int,
         part_1_answer: R | None = None,
         part_2_answer: R | None = None,
+        source_file: str | None = None,
     ):
         self._day = day
+        # Read input next to the solution file when given, so it works from any cwd.
+        input_name = f"day{day:>02}.txt"
+        self._input_path = (
+            Path(source_file).with_name(input_name) if source_file else Path(input_name)
+        )
 
         self._parse_data = parse_data
-        self._data = parse_data(self._read_input())
+        self._data = None
         self._part_1 = part_1
         self._part_2 = part_2
         self._part_1_answer = part_1_answer
@@ -29,9 +35,8 @@ class Solution(Generic[R]):
         self._part_2_solution = None
 
     def _read_input(self):
-        path = f"day{self._day:>02}.txt"
         try:
-            with open(path, "r", encoding="utf-8") as fin:
+            with open(self._input_path, "r", encoding="utf-8") as fin:
                 return fin.read().split("\n")
         except FileNotFoundError:
             return []

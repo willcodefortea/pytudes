@@ -99,6 +99,7 @@ def _minimal_cost(inputs: Inputs):
 
 
 SOLUTION = aoc.Solution(
+    source_file=__file__,
     day=13,
     part_1=part_1,
     part_2=part_2,

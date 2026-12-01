@@ -166,6 +166,7 @@ def _neighbours(grid: Sequence[Sequence[Any]], point: Point):
 
 
 SOLUTION = aoc.Solution(
+    source_file=__file__,
     day=12,
     part_1=part_1,
     part_2=part_2,

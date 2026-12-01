@@ -128,6 +128,7 @@ def part_2(data: Data, size=Point(101, 103)):
 
 
 SOLUTION = aoc.Solution(
+    source_file=__file__,
     day=14,
     part_1=part_1,
     part_2=part_2,

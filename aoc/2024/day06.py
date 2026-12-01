@@ -67,6 +67,7 @@ def part_2(data: Data):
 
 
 SOLUTION = aoc.Solution(
+    source_file=__file__,
     day=6,
     part_1=part_1,
     part_2=part_2,

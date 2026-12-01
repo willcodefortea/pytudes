@@ -151,6 +151,7 @@ def _pairs(a_list: Sequence[T]):
 
 
 SOLUTION = aoc.Solution(
+    source_file=__file__,
     day=17,
     part_1=part_1,
     part_2=part_2,

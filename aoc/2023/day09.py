@@ -67,6 +67,7 @@ class Tests:
 
 
 SOLUTION = Solution(
+    source_file=__file__,
     day=9,
     part_1=part_1,
     part_2=part_2,

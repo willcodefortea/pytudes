@@ -56,6 +56,7 @@ def part_2(data: Data):
 
 
 SOLUTION = Solution(
+    source_file=__file__,
     day=18,
     part_1=part_1,
     part_2=part_2,

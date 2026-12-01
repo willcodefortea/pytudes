@@ -68,6 +68,7 @@ def part_2(games: list[Games]) -> int:
 
 
 SOLUTION = Solution(
+    source_file=__file__,
     day=2,
     part_1=part_1,
     part_2=part_2,

@@ -78,6 +78,7 @@ def _fix_update(rules: Rules, update: Update):
 
 
 SOLUTION = aoc.Solution(
+    source_file=__file__,
     day=5,
     part_1=part_1,
     part_2=part_2,

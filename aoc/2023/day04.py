@@ -68,6 +68,7 @@ def part_2_dynamic(all_cards):
 
 
 SOLUTION = Solution(
+    source_file=__file__,
     day=4,
     part_1=part_1,
     part_2=part_2_dynamic,

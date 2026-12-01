@@ -63,6 +63,7 @@ def _count_splits(num: int, steps: int):
 
 
 SOLUTION = aoc.Solution(
+    source_file=__file__,
     day=11,
     part_1=part_1,
     part_2=part_2,

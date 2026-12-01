@@ -7,6 +7,17 @@ dependencies = [
     "aoc",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+# Solutions keep their tests inline in dayNN.py, and day files share names across years.
+python_files = ["day[0-9][0-9].py", "test_*.py", "*_test.py"]
+addopts = "--import-mode=importlib"
+
 [tool.uv]
 package = false
 
