@@ -1,0 +1,17 @@
+[project]
+name = "aoc-solutions"
+version = "0.1.0"
+description = "Advent of Code solutions."
+requires-python = ">=3.13"
+dependencies = [
+    "aoc",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+aoc = { workspace = true }
+
+[tool.uv.workspace]
+members = ["aoc_toolbox"]

@@ -4,7 +4,13 @@ Couple of utilities I use for Advent of Code.
 
 ## Installation
 
-To install the CLI, simply check out this directory `pip install .` from this folder.
+The toolbox is a [uv](https://docs.astral.sh/uv/) workspace member of the parent `aoc` project. From anywhere in the repo run:
+
+```console
+uv sync
+```
+
+Then prefix commands with `uv run` (e.g. `uv run aoc run 1`), or activate `.venv` to use `aoc` directly.
 
 ## How I use the CLI
 

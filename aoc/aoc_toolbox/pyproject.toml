@@ -1,0 +1,16 @@
+[project]
+name = "aoc"
+version = "0.1.0"
+description = "Couple of utilities I use for Advent of Code."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "click",
+]
+
+[project.scripts]
+aoc = "aoc:cli"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
