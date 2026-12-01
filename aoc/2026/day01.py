@@ -1,4 +1,5 @@
 from collections import Counter
+import math
 from typing import Sequence
 
 import aoc
@@ -12,20 +13,12 @@ def parse_input(lines: Sequence[str]) -> Data:
 
 def part_1(data: Data):
     counts = Counter(data)
-
-    res = 1
-    for common, _ in counts.most_common(3):
-        res *= common
-    return res
+    return math.prod(common for common, _ in counts.most_common(3))
 
 
 def part_2(data: Data):
     counts = Counter(data)
-
-    res = 1
-    for common, _ in counts.most_common()[-3:]:
-        res *= common
-    return res
+    return math.prod(common for common, _ in counts.most_common()[-3:])
 
 
 test_data = [
