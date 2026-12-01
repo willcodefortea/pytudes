@@ -1,5 +1,5 @@
-from collections import Counter
 import math
+from collections import Counter
 from typing import Sequence
 
 import aoc
@@ -8,7 +8,7 @@ Data = Sequence[int]
 
 
 def parse_input(lines: Sequence[str]) -> Data:
-    return [int(l) for l in lines if l]
+    return aoc.tools.map(int, lines)
 
 
 def part_1(data: Data):
