@@ -11,6 +11,7 @@ def parse_input(lines: Sequence[str]) -> Data:
     return lines[0]
 
 
+# richard of york...
 SEQUENCE = "roygbv"
 
 
@@ -29,7 +30,8 @@ def part_1(program: Data):
 def part_2(data: Data):
     distances = _distance_map()
 
-    # build a priority map - probably a better way to do this
+    # build a priority map - probably a better way to do this, given distances
+    # can be inverted etc
     priority: dict[str, list[str]] = {}
     for loc in SEQUENCE:
         priority[loc] = []
@@ -42,16 +44,16 @@ def part_2(data: Data):
         priority[loc] = furthest_chars
 
     # now we have a list of priority instructions, we can use 'em
-    num_chars = collections.Counter(data)
+    num_inputs = collections.Counter(data)
     current_loc = "r"
     distance_travelled = 0
     for _ in data:
         for best in priority[current_loc]:
             # we keep checking things that we have no more instructions for,
             # but it's quick so who cares
-            if num_chars[best]:
+            if num_inputs[best]:
                 distance_travelled += distances[current_loc, best]
-                num_chars[best] -= 1
+                num_inputs[best] -= 1
 
                 current_loc = best
                 break
