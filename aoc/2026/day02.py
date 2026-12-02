@@ -41,7 +41,8 @@ def part_2(data: Data):
             reverse=True,
         )
         _, furthest_chars = zip(*distance)
-        priority[loc] = furthest_chars
+        # unzipping loses the type, silly python
+        priority[loc] = furthest_chars  # type: ignore
 
     # now we have a list of priority instructions, we can use 'em
     num_inputs = collections.Counter(data)
