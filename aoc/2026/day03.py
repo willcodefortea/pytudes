@@ -18,58 +18,55 @@ def parse_input(lines: Sequence[str]) -> Data:
 
 
 def part_1(data: Data):
-    # each tree is potentially one corner, and are stored in order. advance to
-    # a second corner and then check membership for the others
-    num_squares = 0
-    for start_idx, tree in enumerate(data["trees"]):
-        c1x, c1y = tree
-        for c2x, c2y in data["trees"][start_idx + 1 :]:
-            if c2y != c1y:
-                # on a new row, no more candidates
-                break
-
-            # on the same row. let's check mirrors
-            square_width = c2x - c1x
-
-            # bottom left
-            c3x = c1x
-            c3y = c1y + square_width
-
-            # bottom right
-            c4x = c2x
-            c4y = c3y
-
-            if (c3x, c3y) in data["trees"] and (c4x, c4y) in data["trees"]:
-                # we have a square!
-                num_squares += 1
-
-    return num_squares
+    return _count_squares(data, allow_rotations=False)
 
 
 def part_2(data: Data):
-    # each tree is potentially one corner, and are stored in order. advance to
-    # a second corner and then check membership for the others
+    return _count_squares(data, allow_rotations=True)
+
+
+def _count_squares(data: Data, allow_rotations: bool):
+    """
+    Give each corner a designation, and start looking for squares from c1.
+
+    ..1.2..
+    .......
+    ..3.4..
+
+    When they are rotated, we simply need to change how we look for the other
+    corners
+
+    ..1....
+    .....2.
+    .3.....
+    ....4..
+
+    Rather than looking for mirrors just using the change in x, also shift by
+    the change in y.
+    """
     num_squares = 0
     for start_idx, tree in enumerate(data["trees"]):
         c1x, c1y = tree
         for c2x, c2y in data["trees"][start_idx + 1 :]:
-            dy = 0
-            if c2y != c1y:
-                # on a new row, so we apply a rotation
-                dy = c2y - c1y
+            dy = c2y - c1y
 
-            if c2x < c1x:
-                # we've looped backed around
+            if dy and not allow_rotations:
                 continue
 
-            # on the same row. let's check mirrors
+            if c2x < c1x:
+                # we've looped backed around, these will be considered as a
+                # reflected corner, if they are one at all, so we can skip it
+                # here
+                continue
+
+            # dx is the square's width, if no rotations are present
             dx = c2x - c1x
 
-            # bottom left
+            # bottom left, c3
             c3x = c1x - dy
             c3y = c1y + dx
 
-            # bottom right
+            # bottom right, c4
             c4x = c2x - dy
             c4y = c2y + dx
 
@@ -81,8 +78,6 @@ def part_2(data: Data):
                 # not a rotation, but trying to be, skip
                 continue
 
-            # print(dx, dy)
-            # print((c1x, c1y), (c2x, c2y), (c3x, c3y), (c4x, c4y))
             if (c3x, c3y) in data["trees"] and (c4x, c4y) in data["trees"]:
                 # we have a square!
                 num_squares += 1
