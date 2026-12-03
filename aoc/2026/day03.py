@@ -45,13 +45,18 @@ def _count_squares(data: Data, allow_rotations: bool):
     the change in y.
     """
     num_squares = 0
+    # use a set for faster membership tests
+    trees = set(data["trees"])
+
+    # .. but use the list to preserve the order
     for start_idx, tree in enumerate(data["trees"]):
         c1x, c1y = tree
         for c2x, c2y in data["trees"][start_idx + 1 :]:
             dy = c2y - c1y
 
             if dy and not allow_rotations:
-                continue
+                # no point exploring further
+                break
 
             if c2x < c1x:
                 # we've looped backed around, these will be considered as a
@@ -78,7 +83,7 @@ def _count_squares(data: Data, allow_rotations: bool):
                 # not a rotation, but trying to be, skip
                 continue
 
-            if (c3x, c3y) in data["trees"] and (c4x, c4y) in data["trees"]:
+            if (c3x, c3y) in trees and (c4x, c4y) in trees:
                 # we have a square!
                 num_squares += 1
 
