@@ -68,6 +68,6 @@ SOLUTION = aoc.Solution(
     part_1=part_1,
     part_2=part_2,
     parse_data=parse_input,
-    part_1_answer=17730,
-    part_2_answer=-1,
+    part_1_answer=17330,
+    part_2_answer=171518260283767,
 )
