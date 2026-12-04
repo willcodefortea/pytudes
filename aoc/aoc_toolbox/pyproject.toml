@@ -5,7 +5,7 @@ description = "Couple of utilities I use for Advent of Code."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "click",
+    "typer",
 ]
 
 [project.scripts]

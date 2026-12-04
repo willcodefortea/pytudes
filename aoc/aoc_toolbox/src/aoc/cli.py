@@ -1,20 +1,24 @@
 import fileinput
-import os
 import re
 import shutil
 import sys
 import time
 import traceback
+import unicodedata
+from dataclasses import dataclass
 from datetime import date
 from importlib import import_module, reload
 from pathlib import Path
 from types import FunctionType
-from typing import TextIO
+from typing import Annotated, TextIO
 
-import click
+import typer
+
 from aoc.solution import Solution
 
-cwd = os.getcwd()
+cli = typer.Typer(no_args_is_help=True, add_completion=False)
+
+YearOption = Annotated[int, typer.Option(help="What year are the solutions for?")]
 
 
 def days_in_year(year: int) -> int:
@@ -24,23 +28,16 @@ def days_in_year(year: int) -> int:
     return 12
 
 
-@click.group()
-def cli():
-    pass
-
-
 @cli.command(help="Run a solution for a given day")
-@click.argument("day", type=int, required=True)
-@click.option("--repeat", is_flag=True)
-def run(day: int, repeat: bool = False):
-    sys.path.append(cwd)
+def run(day: int, repeat: Annotated[bool, typer.Option("--repeat")] = False):
+    sys.path.append(str(Path.cwd()))
     try:
         mod = import_module(f"day{day:>02}")
     except ModuleNotFoundError:
-        click.echo(
+        typer.echo(
             f"No solution found in current directory, run: aoc init {day}", err=True
         )
-        click.get_current_context().exit(1)
+        raise typer.Exit(1) from None
 
     while True:
         solution: Solution = mod.SOLUTION
@@ -52,11 +49,11 @@ def run(day: int, repeat: bool = False):
             if isinstance(getattr(mod, t), FunctionType) and t.startswith("test_")
         ]
         try:
-            click.echo(f"Part 1: {solution.part_1()}")
-            click.echo(f"Part 2: {solution.part_2()}\n")
+            typer.echo(f"Part 1: {solution.part_1()}")
+            typer.echo(f"Part 2: {solution.part_2()}\n")
 
             if tests:
-                click.echo("TESTS:")
+                typer.echo("TESTS:")
             for test in tests:
                 message = "✅"
                 try:
@@ -70,37 +67,35 @@ def run(day: int, repeat: bool = False):
                         assertion_message = text
                     message = f"❌ {assertion_message}"
 
-                click.echo(f"  {test} ... {message}")
+                typer.echo(f"  {test} ... {message}")
             else:
-                click.echo("")
+                typer.echo("")
 
         except Exception as e:
-            click.echo("Exception thrown while running solution")
-            click.echo(e)
+            typer.echo("Exception thrown while running solution")
+            typer.echo(e)
 
-        click.echo(f"Time taken: {time.time() - start:.2}s")
+        typer.echo(f"Time taken: {time.time() - start:.2}s")
 
         if not repeat:
             break
 
         time.sleep(1)
         reload(mod)
-        click.clear()
+        typer.clear()
 
 
 @cli.command(help="Creates a template for a solutions")
-@click.argument("day", type=int, required=True)
-@click.option("--force", type=bool, is_flag=True)
-def init(day: int, force: bool = False):
-    click.echo(f"Initialising day {day} in current directory")
+def init(day: int, force: Annotated[bool, typer.Option("--force")] = False):
+    typer.echo(f"Initialising day {day} in current directory")
     template_path = Path(__file__).parent / "day_n.py"
 
-    solution_path = Path(cwd) / f"day{day:>02}.py"
-    data_path = Path(cwd) / f"day{day:>02}.txt"
+    solution_path = Path.cwd() / f"day{day:>02}.py"
+    data_path = Path.cwd() / f"day{day:>02}.txt"
 
     if solution_path.exists() and not force:
-        click.echo("Solution file already exists, aborting", err=True)
-        click.get_current_context().exit(1)
+        typer.echo("Solution file already exists, aborting", err=True)
+        raise typer.Exit(1)
 
     shutil.copy(template_path, solution_path)
     with fileinput.input(solution_path, inplace=True) as fin:
@@ -112,31 +107,21 @@ def init(day: int, force: bool = False):
 
 
 @cli.command(help="Output results into a table")
-@click.option("--all", type=bool, is_flag=True)
-@click.option(
-    "--year",
-    type=int,
-    help="What year are the solutions for?",
-    required=False,
-    default=date.today().year,
-)
-def table(all: bool, year: int):
-    sys.path.append(cwd)
-    solution_files = [f for f in os.listdir(".") if re.match(r"day\d\d\.py", f)]
-    num_days = days_in_year(year) if all else len(solution_files)
+def table(
+    all_days: Annotated[bool, typer.Option("--all")] = False,
+    year: YearOption = date.today().year,
+):
+    sys.path.append(str(Path.cwd()))
+    solution_files = [
+        f for f in Path.cwd().iterdir() if re.match(r"day\d\d\.py", f.name)
+    ]
+    num_days = days_in_year(year) if all_days else len(solution_files)
     _write_table_to_buffer(sys.stdout, year, num_days)
 
 
 @cli.command(help="...it creates a readme.")
-@click.option(
-    "--year",
-    type=int,
-    help="What year are the solutions for?",
-    required=False,
-    default=date.today().year,
-)
-def create_readme(year: int):
-    sys.path.append(cwd)
+def create_readme(year: YearOption = date.today().year):
+    sys.path.append(str(Path.cwd()))
     with open("README.md", "w", encoding="utf-8") as fout:
         fout.write(f"# Advent of Code {year} \n\n")
         fout.write("All files are designed to be ran with my AoC toolbox CLI.\n\n")
@@ -156,109 +141,123 @@ def _format_duration(duration: float) -> str:
     if duration > 0.001:
         return f"{duration * 1_000:.2f} ms"
     if duration > 0.0000001:
-        return f"{duration * 100_000:.2f} μs"
+        return f"{duration * 1_000_000:.2f} μs"
 
     return f"{duration:.2f} s"
 
 
-def _draw_table(solutions: list[Solution], out: TextIO, year: int):
-    max_name_length = 6
-    max_part1_length = 10
-    max_part2_length = 15
-    part_1_header_length = max_part1_length + 5
-    part_2_header_length = max_part2_length + 5
-    max_time_length = 8
-    max_length = (
-        max_name_length
-        + part_1_header_length
-        + part_2_header_length
-        + max_time_length
-        + 11
-    )
-    out.write(f"╔{'═' * max_length}╗\n")
-    title = f"🐍 Advent of Code {year} 🐍"
-    out.write(f"║{title.center(max_length - 2)}║\n")
-    out.write(
-        "╠{}╦{}╦{}╦{}╣\n".format(
-            "═" * (max_name_length + 2),
-            "═" * (part_1_header_length + 2),
-            "═" * (part_2_header_length + 2),
-            "═" * (max_time_length + 2),
-        )
-    )
-    out.write(
-        "║{}║{}║{}║{}║\n".format(
-            " Day ".center(max_name_length + 2),
-            " Part 1 ".center(part_1_header_length + 2),
-            " Part 2 ".center(part_2_header_length + 2),
-            " Time ".center(max_time_length + 2),
-        )
-    )
-    out.write(
-        "╠{}╬{}╦{}╬{}╦{}╬{}╣\n".format(
-            "═" * (max_name_length + 2),
-            "═" * (max_part1_length + 2),
-            "═" * 4,
-            "═" * (max_part2_length + 2),
-            "═" * 4,
-            "═" * (max_time_length + 2),
-        )
-    )
+@dataclass(frozen=True)
+class TableRow:
+    name: str
+    part_1: str
+    part_1_symbol: str
+    part_2: str
+    part_2_symbol: str
+    duration: str
 
-    total_time = 0
 
-    for solution in solutions:
-        start = time.time()
-        p1 = solution.part_1()
-        p2 = solution.part_2()
-        p1_symbol = "✅" if solution.part_1_solved else "❌"
-        p2_symbol = "✅" if solution.part_2_solved else "❌"
+def _display_width(text: str) -> int:
+    """Columns the text takes up in a terminal; emoji such as ✅ and 🐍 take two."""
+    return sum(2 if unicodedata.east_asian_width(c) == "W" else 1 for c in text)
 
-        duration = time.time() - start
-        total_time += duration
 
-        out.write(
-            "║ {} ║ {} ║ {} ║ {} ║ {} ║ {} ║\n".format(
-                solution.name.ljust(max_name_length),
-                str(p1).rjust(max_part1_length),
-                p1_symbol,
-                str(p2).rjust(max_part2_length),
-                p2_symbol,
-                _format_duration(duration).rjust(max_time_length),
-            )
-        )
-        out.flush()
+def _ljust(text: str, width: int) -> str:
+    return text + " " * (width - _display_width(text))
 
-    out.write(
-        "╚{}╩{}╩{}╩{}╩{}╬{}╣\n".format(
-            "═" * (max_name_length + 2),
-            "═" * (max_part1_length + 2),
-            "═" * 4,
-            "═" * (max_part2_length + 2),
-            "═" * 4,
-            "═" * (max_time_length + 2),
-        )
+
+def _rjust(text: str, width: int) -> str:
+    return " " * (width - _display_width(text)) + text
+
+
+def _center(text: str, width: int) -> str:
+    padding = width - _display_width(text)
+    left = padding // 2
+    return " " * left + text + " " * (padding - left)
+
+
+def _column_width(header: str, values: list[str]) -> int:
+    return max(_display_width(v) for v in [header, *values])
+
+
+def _border(left: str, joints: str, right: str, widths: list[int]) -> str:
+    """A horizontal rule; `joints` has one character per gap between columns."""
+    segments = ["═" * (w + 2) for w in widths]
+    line = segments[0]
+    for joint, segment in zip(joints, segments[1:], strict=True):
+        line += joint + segment
+    return left + line + right
+
+
+def _render_table(rows: list[TableRow], total_time: str, year: int) -> str:
+    """Draw the results table, sizing every column to fit its widest value."""
+    day_width = _column_width("Day", [r.name for r in rows])
+    part_1_width = _column_width("", [r.part_1 for r in rows])
+    part_2_width = _column_width("", [r.part_2 for r in rows])
+    symbol_width = 2
+    time_width = _column_width("Time", [r.duration for r in rows] + [total_time])
+
+    widths = [
+        day_width,
+        part_1_width,
+        symbol_width,
+        part_2_width,
+        symbol_width,
+        time_width,
+    ]
+    # "Part 1" and "Part 2" each head an answer column plus its symbol column.
+    header_widths = [
+        day_width,
+        part_1_width + symbol_width + 3,
+        part_2_width + symbol_width + 3,
+        time_width,
+    ]
+    inner_width = sum(w + 2 for w in widths) + len(widths) - 1
+    # Everything left of the time column, so the total sits beneath it.
+    footer_indent = " " * (1 + sum(w + 2 for w in widths[:-1]) + len(widths) - 2)
+
+    headers = ["Day", "Part 1", "Part 2", "Time"]
+    lines = [
+        "╔" + "═" * inner_width + "╗",
+        "║" + _center(f"🐍 Advent of Code {year} 🐍", inner_width) + "║",
+        _border("╠", "╦╦╦", "╣", header_widths),
+        "║" + "║".join(_center(h, w + 2) for h, w in zip(headers, header_widths)) + "║",
+        _border("╠", "╬╦╬╦╬", "╣", widths),
+    ]
+    for row in rows:
+        cells = [
+            _ljust(row.name, day_width),
+            _rjust(row.part_1, part_1_width),
+            row.part_1_symbol,
+            _rjust(row.part_2, part_2_width),
+            row.part_2_symbol,
+            _rjust(row.duration, time_width),
+        ]
+        lines.append("║ " + " ║ ".join(cells) + " ║")
+    lines += [
+        _border("╚", "╩╩╩╩╬", "╣", widths),
+        footer_indent + "║ " + _rjust(total_time, time_width) + " ║",
+        footer_indent + "╚" + "═" * (time_width + 2) + "╝",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def _solve(solution: Solution) -> tuple[TableRow, float]:
+    start = time.time()
+    p1 = solution.part_1()
+    p2 = solution.part_2()
+    p1_symbol = "✅" if solution.part_1_solved else "❌"
+    p2_symbol = "✅" if solution.part_2_solved else "❌"
+    duration = time.time() - start
+
+    row = TableRow(
+        name=solution.name,
+        part_1=str(p1),
+        part_1_symbol=p1_symbol,
+        part_2=str(p2),
+        part_2_symbol=p2_symbol,
+        duration=_format_duration(duration),
     )
-    out.write(
-        " {} {} {} {} {}║ {} ║\n".format(
-            " " * (max_name_length + 2),
-            " " * (max_part1_length + 2),
-            " " * 4,
-            " " * (max_part2_length + 2),
-            " " * 4,
-            _format_duration(total_time).rjust(max_time_length),
-        )
-    )
-    out.write(
-        " {} {} {} {} {}╚{}╝\n".format(
-            " " * (max_name_length + 2),
-            " " * (max_part1_length + 2),
-            " " * 4,
-            " " * (max_part2_length + 2),
-            " " * 4,
-            "═" * (max_time_length + 2),
-        )
-    )
+    return row, duration
 
 
 def _write_table_to_buffer(out: TextIO, year: int, num_days: int):
@@ -280,4 +279,11 @@ def _write_table_to_buffer(out: TextIO, year: int, num_days: int):
                 )
             )
 
-    _draw_table(solutions, out, year)
+    rows = []
+    total_time = 0.0
+    for solution in solutions:
+        row, duration = _solve(solution)
+        rows.append(row)
+        total_time += duration
+
+    out.write(_render_table(rows, _format_duration(total_time), year))
