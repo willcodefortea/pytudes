@@ -194,7 +194,7 @@ SOLUTION = aoc.Solution(
     part_1=part_1,
     part_2=part_2,
     parse_data=parse_input,
-    part_1_answer=1352,
+    part_1_answer="1352",
     part_2_answer="34,55",
     source_file=__file__,
 )
