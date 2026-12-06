@@ -1,6 +1,7 @@
-from typer.testing import CliRunner
+import runpy
 
 from aoc.cli import cli, days_in_year
+from typer.testing import CliRunner
 
 runner = CliRunner()
 
@@ -34,6 +35,33 @@ def test_init_creates_empty_input_file(tmp_path, monkeypatch):
     runner.invoke(cli, ["init", "3"])
 
     assert (tmp_path / "day03.txt").read_text() == ""
+
+
+def test_init_creates_test_input(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    runner.invoke(cli, ["init", "3"])
+
+    solution = runpy.run_path(str(tmp_path / "day03.py"))
+    assert "TEST_INPUT" in solution
+
+
+def test_init_creates_part_1_test(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    runner.invoke(cli, ["init", "3"])
+
+    solution = runpy.run_path(str(tmp_path / "day03.py"))
+    assert callable(solution.get("test_part_1"))
+
+
+def test_init_creates_part_2_test(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    runner.invoke(cli, ["init", "3"])
+
+    solution = runpy.run_path(str(tmp_path / "day03.py"))
+    assert callable(solution.get("test_part_2"))
 
 
 def test_init_refuses_to_overwrite_without_force(tmp_path, monkeypatch):

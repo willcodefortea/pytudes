@@ -15,6 +15,20 @@ def part_1(data: Data): ...
 def part_2(data: Data): ...
 
 
+TEST_INPUT = """
+""".strip("\n").split("\n")
+
+
+def test_part_1():
+    data = parse_input(TEST_INPUT)
+    assert part_1(data) == -1
+
+
+def test_part_2():
+    data = parse_input(TEST_INPUT)
+    assert part_2(data) == -1
+
+
 SOLUTION = aoc.Solution(
     day=1,
     part_1=part_1,
