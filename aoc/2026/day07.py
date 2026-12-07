@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
 from typing import Sequence, TypedDict, Literal
@@ -156,26 +157,101 @@ def resolver_linear(data: Data):
 
         Voila! Solved! But here we do it N times.
     """
-    # group elements such that the rhs contains values, and lhs (row) contains
-    # the named vars and their coefficients.
-    # use Fraction to protect against any floating point issues.
-    Row = dict[str, Fraction]
-    Rhs = tuple[Fraction, Fraction]
-    equations: list[tuple[Row, Rhs]] = []
+    equations = [to_equation(ins) for ins in data]
 
-    for instruction in data:
-        key = instruction["key"]
-        row: Row
-        rhs: Rhs
-        if instruction["type"] == "absolute":
+    # we have a large set of linear equations, now apply a Gauss-Jordan
+    # elimination. (this is basically a standard linear equation solution but
+    # at a larger scale...)
+
+    # keep track of what we're substituting
+    pivots: dict[str, Equation] = {}
+
+    for eq in equations:
+        # 1. Replace each name with a pivot (that has one)
+        for name in list(eq.row):
+            if name in pivots:
+                eq = eq.minus(eq.row[name], pivots[name])
+
+        # 2. Nothing left? Basically had a duplicate equation, so skip it
+        if len(eq.row) == 0:
+            if eq.rhs != (0, 0):
+                raise ValueError("There's a contradiction here")
+            continue
+
+        # 3. Pick a new pivot, it doesn't matter which, and scale it to 1
+        name = next(iter(eq.row))
+        c = eq.row[name]
+        eq = eq.divide_by(c)
+
+        # 4. now go back and remove this new pivot from the older rows
+        for other, p in pivots.items():
+            if name in p.row:
+                c = p.row[name]
+                pivots[other] = p.minus(c, eq)
+
+        # and finally, store this new pivot
+        pivots[name] = eq
+
+    # done! if there's no contradictions we _should_ have a pivot table that
+    # contains to var equations, e.g. foo = point, so the resolve func is dead
+    # simple
+
+    def resolve(key: str):
+        eq = pivots[key]
+
+        if len(eq.row) != 1:
+            raise ValueError("No solution found")
+
+        x, y = eq.rhs
+
+        if not x.is_integer() or not y.is_integer():
+            raise ValueError(f"No integer solution found: {eq.rhs}")
+
+        return x.numerator, y.numerator
+
+    return resolve
+
+
+@dataclass(frozen=True)
+class Equation:
+    row: dict[str, Fraction]
+    rhs: tuple[Fraction, Fraction]
+
+    def minus(self, c: Fraction, other: "Equation") -> "Equation":
+        new_row = self.row.copy()
+
+        for piv_name, piv_val in other.row.items():
+            new_coefficient = self.row.get(piv_name, 0) - c * piv_val
+            if new_coefficient == 0:
+                del new_row[piv_name]
+                continue
+
+            new_row[piv_name] = new_coefficient
+
+        new_rhs = self.rhs[0] - c * other.rhs[0], self.rhs[1] - c * other.rhs[1]
+
+        return Equation(new_row, new_rhs)
+
+    def divide_by(self, c: Fraction) -> "Equation":
+        new_row = self.row.copy()
+        for pname in self.row:
+            new_row[pname] /= c
+        rhs = (self.rhs[0] / c, self.rhs[1] / c)
+        return Equation(new_row, rhs)
+
+
+def to_equation(instruction: Instruction) -> Equation:
+    key = instruction["key"]
+
+    match instruction["type"]:
+        case "absolute":
             # k is x, y
             # k = (x, y)
             x, y = instruction["point"]
             row = {key: Fraction(1)}
             rhs = (Fraction(x), Fraction(y))
-            equations.append((row, rhs))
 
-        if instruction["type"] == "relative":
+        case "relative":
             # k is x, y away from  o
             # k = o + (x, y)
             # k - o = (x, y)
@@ -183,9 +259,8 @@ def resolver_linear(data: Data):
             other = instruction["other"]
             row = {key: Fraction(1), other: Fraction(-1)}
             rhs = (Fraction(x), Fraction(y))
-            equations.append((row, rhs))
 
-        if instruction["type"] == "between":
+        case "between":
             # k is between f and s
             # k = f + (s - f) / 2
             # k = (s + f) / 2
@@ -194,78 +269,11 @@ def resolver_linear(data: Data):
             second = instruction["second"]
             row = {key: Fraction(2), first: Fraction(-1), second: Fraction(-1)}
             rhs = (Fraction(0), Fraction(0))
-            equations.append((row, rhs))
 
-    # we have a large set of linear equations, now apply a Gauss-Jordan
-    # elimination. (this is basically a standard linear equation solution but
-    # at a larger scale...)
+        case _:
+            raise ValueError(f"Unknown instruction {instruction}")
 
-    def subtract(row, rhs, c, other_row, other_rhs):
-        """Return (row - c*other_row, rhs - c*other_rhs), dropping zero coefficients."""
-        new_row = row.copy()
-
-        for piv_name, piv_val in other_row.items():
-            new_coefficient = row.get(piv_name, 0) - c * piv_val
-            if new_coefficient == 0:
-                del new_row[piv_name]
-                continue
-
-            new_row[piv_name] = new_coefficient
-
-        new_rhs = rhs[0] - c * other_rhs[0], rhs[1] - c * other_rhs[1]
-
-        return new_row, new_rhs
-
-    # keep track of what we're substituting
-    pivots = {}
-
-    for row, rhs in equations:
-        row = row.copy()
-
-        # 1. replace each name with a pivot (that has one)
-        for name in list(row):
-            if name in pivots:
-                row, rhs = subtract(row, rhs, row[name], *pivots[name])
-
-        # 2. nothing left? basically had a duplicate equation, so skip it
-        if len(row) == 0:
-            if rhs != (0, 0):
-                raise ValueError("There's a contradiction here")
-            continue
-
-        # 3. pick a new pivot, it doesn't matter which, and scale it to 1
-        name = list(row.keys())[0]
-        c = row[name]
-        for pname in row:
-            row[pname] /= c
-        rhs = (rhs[0] / c, rhs[1] / c)
-
-        # 4. now go back and remove this new pivot from the older rows
-        for piv_name, (piv_row, piv_rhs) in pivots.items():
-            if name in piv_row:
-                c = piv_row[name]
-                piv_row, piv_rhs = subtract(piv_row, piv_rhs, c, row, rhs)
-                pivots[piv_name] = piv_row, piv_rhs
-
-        # and finally, store this new pivot
-        pivots[name] = (row, rhs)
-
-    # done! if there's no contradictions we _should_ have a pivot table that
-    # contains to var equations, e.g. foo = point, so the resolve func is dead
-    # simple
-
-    def resolve(key: str):
-        row, (x, y) = pivots[key]
-
-        if len(row) != 1:
-            raise ValueError("No solution found")
-
-        if not x.is_integer() or not y.is_integer():
-            raise ValueError(f"No integer solution found: {rhs}")
-
-        return x.numerator, y.numerator
-
-    return resolve
+    return Equation(row, rhs)
 
 
 def resolver(data: Data):
