@@ -121,7 +121,12 @@ def part_2(
         x = d1 - y
         node_to_local_coords[node] = (x, y)
 
-    # what's that a cheeky dihedral group D4? thanks wikipedia!
+    # what's that a cheeky dihedral group D4?
+    # i learned a bunch of things here:
+    #  1. reflection + rotation == reflection
+    #  2. reflection + reflection == rotation
+    #  3. rotation + rotation == rotation
+    #
     operations = [
         # identity
         lambda p: (p[0], p[1]),
