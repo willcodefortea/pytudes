@@ -19,18 +19,22 @@ def parse_input(lines: Sequence[str]) -> Data:
 
 def part_1(data: Data):
     # do the dumb thing, and just expand the password
-    password = data.seed
-    n = 0
+    password = expand(data.seed, data.start + data.len)
+    return password[data.start - 1 : data.start + data.len - 1]
 
+
+def expand(seed: str, N: int):
+    password = seed
+    n = 0
     while True:
-        if len(password) > (data.start + data.len):
+        if len(password) > N:
             break
 
         chunk = password[n : n + n + 1]
         password += chunk[::-1]
         n += 1
 
-    return password[data.start - 1 : data.start + data.len - 1]
+    return password
 
 
 def part_2(data: Data):
@@ -141,6 +145,13 @@ def test_part_1():
 def test_part_2():
     data = parse_input(TEST_INPUT)
     assert part_2(data) == "edebcaac"
+
+
+def test_nth_char_matches_brute_force():
+    seed = "abcde"
+    expanded = expand(seed, 5_000)
+    for n in range(1, 5_000):
+        assert find_nth_char(seed, n) == expanded[n - 1]
 
 
 def test_nth_char():
