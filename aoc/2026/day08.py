@@ -1,5 +1,5 @@
 import math
-from typing import Sequence, NamedTuple
+from typing import NamedTuple, Sequence
 
 import aoc
 

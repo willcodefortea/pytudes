@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
-from typing import Sequence, TypedDict, Literal
+from typing import Literal, Sequence, TypedDict
 
 import aoc
 

@@ -1,5 +1,5 @@
-from typing import Sequence
 import re
+from typing import Sequence
 
 import aoc
 

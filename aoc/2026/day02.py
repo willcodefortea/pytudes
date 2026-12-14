@@ -1,5 +1,5 @@
-import itertools
 import collections
+import itertools
 from typing import Sequence
 
 import aoc

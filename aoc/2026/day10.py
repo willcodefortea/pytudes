@@ -1,7 +1,7 @@
-from functools import cache
-import itertools
 import heapq
+import itertools
 from collections.abc import Generator
+from functools import cache
 from typing import Sequence
 
 import aoc
@@ -113,73 +113,77 @@ def shortest_path(start: complex, end: complex, grid: Grid):
 
 def shortest_path_broadcast(pairs: list[tuple[complex, complex]], grid: Grid):
     # our state is the location of each robot
-    starts = tuple([p[0] for p in pairs])
-    ends = tuple([p[1] for p in pairs])
+    initial_state = tuple([p[0] for p in pairs])
+    target_state = tuple([p[1] for p in pairs])
+    # use a counter to break ties
     counter = itertools.count()
 
     path = {}
 
-    costs = {starts: 0}
+    costs = {initial_state: 0}
+
+    def moves(state: tuple[complex, ...]) -> Generator[tuple[tuple[complex, ...], int]]:
+        for delta in (-1, 1, -1j, 1j):
+            new_state = []
+            for pos in state:
+                new_pos = pos + delta
+                if grid[new_pos] == "#":
+                    # can't move, so use old position
+                    new_state.append(pos)
+                else:
+                    new_state.append(new_pos)
+            yield tuple(new_state), 1
 
     @cache
     def shortest_distance(pos: complex, end: complex):
         return shortest_path(pos, end, grid)
-
-    def moves(positions: tuple[complex, ...]) -> Generator[tuple[complex, ...]]:
-        for delta in (-1, 1, -1j, 1j):
-            new_positions = []
-            for pos in positions:
-                new_pos = pos + delta
-                if grid[new_pos] == "#":
-                    # can't move, so use old position
-                    new_positions.append(pos)
-                else:
-                    new_positions.append(new_pos)
-            yield tuple(new_positions)
 
     def distance(positions: tuple[complex, ...]):
         # robots move in parallel, so it's the max any
         # one robot is away that we care about
         distances = []
         for idx, pos in enumerate(positions):
-            path_to_end = shortest_distance(pos, ends[idx])
+            path_to_end = shortest_distance(pos, target_state[idx])
             distances.append(len(path_to_end))
         return max(distances)
 
     def get_path(positions: tuple[complex, ...]):
-        if positions == starts:
-            return [starts]
+        if positions == initial_state:
+            return [initial_state]
         return [*get_path(path[positions]), positions]
 
     def to_key(c: complex):
         return (c.real, c.imag)
 
     # Seed our explore by guess the distance to the end
-    to_explore = [(distance(starts), next(counter), starts)]
+    to_explore = [(distance(initial_state), next(counter), initial_state)]
 
     while to_explore:
-        _, _, positions = heapq.heappop(to_explore)
+        _, _, state = heapq.heappop(to_explore)
 
-        if positions == ends:
-            return get_path(positions)
+        if state == target_state:
+            return get_path(state)
 
-        for new_positions in moves(positions):
-            heuristic = costs[positions] + 1 + distance(new_positions)
+        for new_state, cost in moves(state):
+            heuristic = costs[state] + cost + distance(new_state)
 
-            if new_positions not in costs:
+            if new_state not in costs:
                 # not been here before
-                costs[new_positions] = costs[positions] + 1
-                path[new_positions] = positions
+                costs[new_state] = costs[state] + cost
+                path[new_state] = state
                 heapq.heappush(
                     to_explore,
-                    (heuristic, next(counter), new_positions),
+                    (heuristic, next(counter), new_state),
                 )
 
-            elif costs[positions] + 1 < costs[new_positions]:
-                # cheaper way to get here, update the paths
+            elif costs[state] + 1 < costs[new_state]:
+                # as costs are 1, this can never be hit. nice to have as a
+                # reminder though.
 
-                costs[new_positions] = costs[positions] + 1
-                path[new_positions] = positions
+                # cheaper way to get here, update the paths
+                costs[new_state] = costs[state] + 1
+                path[new_state] = state
+
     raise ValueError("No solution found")
 
 

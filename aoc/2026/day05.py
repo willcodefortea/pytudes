@@ -1,6 +1,6 @@
-from typing import Sequence
 import itertools
 import re
+from typing import Sequence
 
 import aoc
 
